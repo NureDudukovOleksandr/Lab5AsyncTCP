@@ -1,34 +1,48 @@
-﻿using System.Net.Sockets;
+﻿using System;
+using System.Net.Sockets;
 using System.Text;
+using System.Threading.Tasks;
 
-TcpClient client = new TcpClient();
-try 
+namespace TcpClientLaba5
 {
-    Console.WriteLine("[CLIENT] Спроба підключення до сервера 127.0.0.1:8000...");
-    client.Connect("127.0.0.1", 8000);
-    Console.WriteLine("[CLIENT] Підключення встановлено успішно.");
+    class Program
+    {
+        static async Task Main(string[] args)
+        {
+            Console.WriteLine("=== ТЕСТОВИЙ КЛІЄНТ (ЛАБА 5) ===");
+            Console.WriteLine("1 - Надіслати дані (Успіх)");
+            Console.WriteLine("2 - Підключитися і мовчати (Таймаут)");
+            Console.WriteLine("0 - Вихід");
 
-    using NetworkStream stream = client.GetStream();
+            while (true)
+            {
+                Console.Write("\nВаш вибір: ");
+                string choice = Console.ReadLine();
+                if (choice == "0") break;
 
-    byte[] buffer = new byte[1024];
-    int bytesRead = stream.Read(buffer, 0, buffer.Length);
-    string receivedMsg = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-    Console.WriteLine($"[CLIENT] Отримано текст від сервера: \"{receivedMsg}\"");
+                try
+                {
+                    using TcpClient client = new TcpClient();
+                    await client.ConnectAsync("127.0.0.1", 8000);
+                    using NetworkStream stream = client.GetStream();
 
-    int count = receivedMsg.Length;
-    string zeros = new string('0', count);
-    Console.WriteLine($"[CLIENT] Довжина рядка: {count}. Готуємо {count} нулів для відповіді...");
-
-    byte[] dataToSend = Encoding.UTF8.GetBytes(zeros);
-    stream.Write(dataToSend, 0, dataToSend.Length);
-    Console.WriteLine("[CLIENT] Нулі успішно відправлені на сервер.");
-}
-catch (Exception ex) 
-{
-    Console.WriteLine($"[CLIENT] ПОМИЛКА: {ex.Message}");
-}
-finally 
-{
-    client.Close();
-    Console.WriteLine("[CLIENT] З'єднання розірвано.");
+                    if (choice == "1")
+                    {
+                        byte[] data = Encoding.UTF8.GetBytes("Привіт, сервер!");
+                        await stream.WriteAsync(data, 0, data.Length);
+                        Console.WriteLine("[OK] Дані надіслано.");
+                    }
+                    else if (choice == "2")
+                    {
+                        Console.WriteLine("[WAIT] Мовчимо 6 секунд...");
+                        await Task.Delay(6000);
+                    }
+                }
+                catch
+                {
+                    Console.WriteLine("[FAIL] Сервер відхилив запит (можливо, він у стані OPEN)");
+                }
+            }
+        }
+    }
 }
